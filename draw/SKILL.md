@@ -189,4 +189,4 @@ Fix every error. Report warnings you chose not to fix, with the reason.
 [outlines and edges](../rules/04-outlines-and-edges.md),
 [lines and curves](../rules/10-lines-and-curves.md),
 [clusters and noise](../rules/11-clusters-and-noise.md).
-Tool recipes: [PIXELORAMA-MCP.md](../PIXELORAMA-MCP.md).
+Tool recipes: [compatibility guide](../README.md#pixelorama-mcp-compatibility-guide).

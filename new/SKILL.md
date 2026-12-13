@@ -96,4 +96,4 @@ document format.
 
 [Rules: palette and colour](../rules/01-palette-and-color.md),
 [layers and rigging](../rules/06-layers-and-rigging.md),
-and the tool guide in [PIXELORAMA-MCP.md](../PIXELORAMA-MCP.md).
+and the tool guide in [compatibility guide](../README.md#pixelorama-mcp-compatibility-guide).

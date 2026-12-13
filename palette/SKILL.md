@@ -99,4 +99,4 @@ it. Delete the duplicate afterwards.
 [shading and light](../rules/02-shading-and-light.md),
 [colour for pixel art](../rules/20-color-for-pixel-art.md),
 [limited and platform palettes](../rules/21-limited-and-platform-palettes.md).
-Tool recipes: [PIXELORAMA-MCP.md](../PIXELORAMA-MCP.md).
+Tool recipes: [compatibility guide](../README.md#pixelorama-mcp-compatibility-guide).

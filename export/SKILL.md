@@ -111,4 +111,4 @@ what the person wiring them into the engine needs.
 
 [Rules: review checklist](../rules/07-review-checklist.md),
 [animation](../rules/05-animation.md).
-Tool recipes: [PIXELORAMA-MCP.md](../PIXELORAMA-MCP.md).
+Tool recipes: [compatibility guide](../README.md#pixelorama-mcp-compatibility-guide).

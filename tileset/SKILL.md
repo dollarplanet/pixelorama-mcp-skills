@@ -115,4 +115,4 @@ consistency, [tiles and autotiling](../rules/66-tiles-and-autotiling.md) for
 layouts and transitions, [ground, rocks, grass](../rules/65-ground-rocks-grass.md)
 and [architecture and interiors](../rules/67-architecture-and-interiors.md) for
 the tiles themselves, [isometric](../rules/71-isometric.md) for iso sets.
-Tool recipes: [PIXELORAMA-MCP.md](../PIXELORAMA-MCP.md).
+Tool recipes: [compatibility guide](../README.md#pixelorama-mcp-compatibility-guide).

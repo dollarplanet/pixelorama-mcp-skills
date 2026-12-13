@@ -78,7 +78,7 @@ set_layer_visibility(index: "snapshot-base", visible: false)
 ```
 
 After the edit, compare the edited cel against `snapshot-base` with the
-`eval_gdscript` recipe in [PIXELORAMA-MCP.md](../PIXELORAMA-MCP.md#diff-an-edit).
+`eval_gdscript` recipe in [compatibility guide](../README.md#diff-an-edit).
 It returns `changed` and `bounds`. If you edited the hand and the bounds span
 the whole sprite, something else moved. Delete the snapshot when done.
 
@@ -126,4 +126,4 @@ usually means the sprite needs to be bigger, and that is worth one question.
 read as machine-made, and the subject file for the part you are fixing (the
 *Subject rules* table in `pixelorama:studio`) — "fix the hands" starts at
 [rules/34-hands-and-feet.md](../rules/34-hands-and-feet.md).
-Tool recipes: [PIXELORAMA-MCP.md](../PIXELORAMA-MCP.md).
+Tool recipes: [compatibility guide](../README.md#pixelorama-mcp-compatibility-guide).

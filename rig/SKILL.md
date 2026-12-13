@@ -106,4 +106,4 @@ moment it rotates. Copy generously and let the stacking order hide the excess.
 [Rules: layers and rigging](../rules/06-layers-and-rigging.md),
 [silhouette and form](../rules/03-silhouette-and-form.md),
 [anatomy and pose](../rules/31-anatomy-and-pose.md) for where the joints really
-are. Tool recipes: [PIXELORAMA-MCP.md](../PIXELORAMA-MCP.md).
+are. Tool recipes: [compatibility guide](../README.md#pixelorama-mcp-compatibility-guide).

@@ -217,6 +217,6 @@ the stage it owns — it starts with no memory of this conversation.
 
 ## Related
 
-`pixelorama:review` for what "finished" means, `PIXELORAMA-MCP.md` for tool
+`pixelorama:review` for what "finished" means, `README.md` (the compatibility guide) for tool
 recipes and limitations, and [rules: core principles](../rules/00-core-principles.md)
 for the craft every stage relies on.

@@ -172,4 +172,4 @@ For the cycle itself: [idle and breathing](../rules/41-idle-and-breathing.md),
 [top-down animation](../rules/47-top-down-animation.md); animals:
 [animal gaits](../rules/51-animal-gaits.md),
 [birds and flight](../rules/52-birds-and-flight.md).
-Tool recipes: [PIXELORAMA-MCP.md](../PIXELORAMA-MCP.md).
+Tool recipes: [compatibility guide](../README.md#pixelorama-mcp-compatibility-guide).

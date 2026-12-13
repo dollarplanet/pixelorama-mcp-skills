@@ -112,4 +112,4 @@ shading, semi-transparent pixels, mushy silhouette, uniform animation timing.
 [Rules: review checklist](../rules/07-review-checklist.md), and every other rule
 it points at; [generated-art tells](../rules/92-generated-art-tells.md); and the
 *Subject rules* table in `pixelorama:studio` for what was drawn.
-Tool recipes: [PIXELORAMA-MCP.md](../PIXELORAMA-MCP.md).
+Tool recipes: [compatibility guide](../README.md#pixelorama-mcp-compatibility-guide).

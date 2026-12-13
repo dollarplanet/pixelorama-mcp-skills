@@ -103,4 +103,4 @@ apply_dithering(x: 8, y: 12, width: 16, height: 8, color1: "#7a2430", color2: "#
 [soft materials](../rules/23-materials-soft.md),
 [lighting scenarios](../rules/24-lighting-scenarios.md),
 [3D forms](../rules/72-3d-forms.md).
-Tool recipes: [PIXELORAMA-MCP.md](../PIXELORAMA-MCP.md).
+Tool recipes: [compatibility guide](../README.md#pixelorama-mcp-compatibility-guide).

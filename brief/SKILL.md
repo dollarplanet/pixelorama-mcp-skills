@@ -75,4 +75,4 @@ proportion. [Proportions by size](../rules/30-proportions-by-size.md) and
 [readability and scale](../rules/14-readability-and-scale.md) for what each
 canvas size can hold; [platform styles](../rules/90-platform-styles.md) when
 the user names a console or era. Tool names and recipes:
-[PIXELORAMA-MCP.md](../PIXELORAMA-MCP.md).
+[compatibility guide](../README.md#pixelorama-mcp-compatibility-guide).

@@ -210,4 +210,4 @@ poses. [Character design](../rules/36-character-design.md) for shape language
 and silhouette, [views and directions](../rules/37-views-and-directions.md) for
 the camera, [composition and scenes](../rules/91-composition-and-scenes.md) for
 anything with a background, and the subject rows of `pixelorama:studio`.
-Tool recipes: [PIXELORAMA-MCP.md](../PIXELORAMA-MCP.md).
+Tool recipes: [compatibility guide](../README.md#pixelorama-mcp-compatibility-guide).
