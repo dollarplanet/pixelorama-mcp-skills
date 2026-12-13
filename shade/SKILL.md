@@ -14,46 +14,64 @@ made by moving a brightness slider. Real shading shifts hue.
 - **Shadows** rotate toward blue/purple and desaturate slightly.
 - **Highlights** rotate toward yellow/orange and saturate slightly.
 
-`recolor` op `shade` implements this. Use it instead of choosing darker hex
-values yourself.
+`generate_color_ramp` implements this. Use it instead of choosing darker hex
+values yourself:
+
+```text
+generate_color_ramp(base_color: "#c04030")
+```
+
+The result is a five-step ramp: highlight, light, base, shadow, deep shadow.
 
 ## Procedure
 
 1. **Fix the light direction** and state it. Upper-left is the safe default. It
    does not move again — not across the sprite, not across animation frames.
 
-2. **Confirm the flat art is right first.** `look` op `preview`. Shading a bad
-   silhouette wastes the effort.
+2. **Confirm the flat art is right first.** `capture_canvas_image`. Shading a
+   bad silhouette wastes the effort.
 
-3. **One shadow step.** Select the region away from the light, then:
+3. **One shadow step.** Select the region away from the light with
+   `select_rect`, then either:
 
+   ```text
+   color_replace(old_color: "#c04030", new_color: "#7a2430", layer: "base")
    ```
-   select op="rect" rect={…}
-   recolor op="shade" amount=-0.2 selectionOnly=true
-   ```
 
-   Or draw the shadow shape directly with `draw` if it needs to follow a form
-   the selection tools cannot describe.
+   for a flat colour mass, or `remap_to_palette` with the two-step ramp if the
+   whole cel should move. For a shape that must follow a form the selection
+   tools cannot describe, draw the shadow shape directly with
+   `draw_pixels_fast` / `draw_path`.
 
-4. **Look.** `look op="preview"`. Does it read as volume, or as a stain? A
+   `adjust_hsv(value: 0.8, layer: "base")` darkens the whole cel but does not
+   hue-shift it; use it only as a quick preview, not as the final shade.
+
+4. **Look.** `capture_canvas_image`. Does it read as volume, or as a stain? A
    shadow that follows the form's cross-section reads; one that follows the
    outline does not.
 
-5. **One light step**, on the side facing the light: `amount=0.2`.
+5. **One light step**, on the side facing the light: `color_replace` the base
+   with the ramp's light step.
 
 6. **Look again.** Most sprites are finished here.
 
-7. **Only if it needs it**: a deep shadow (`amount=-0.4`) in occluded crevices,
-   a specular highlight of one or two pixels on the hardest material, or
-   reflected light — a faint cool step on the shadow side's outer edge, which
-   makes metal read as metal.
+7. **Only if it needs it**: a deep shadow in occluded crevices, a specular
+   highlight of one or two pixels on the hardest material, or reflected light —
+   a faint cool step on the shadow side's outer edge, which makes metal read as
+   metal.
+
+Selection caveat: `color_replace`, `adjust_hsv` and `remap_to_palette` work on
+a whole cel, not a selection. Use them per layer, or use `eval_gdscript` for a
+region-limited pass. Do not claim a selection clipped a recolour when it did
+not.
 
 ## Ramps
 
 If you will shade a material more than once, put its ramp in the palette:
 
-```
-palette op="ramp" base="#c04030" steps=5
+```text
+generate_color_ramp(base_color: "#c04030")
+add_palette_color(colors: ["#e88a7a", "#c04030", "#7a2430", "#4a1620"])
 ```
 
 Then draw with ramp entries directly. Reuse the darkest step across materials —
@@ -61,19 +79,28 @@ it ties a sprite together and costs no palette slots.
 
 ## Dithering
 
-Only on 32px+ and only in large flat areas. Use `bayer4`, keep the two colours
-adjacent in a ramp, and stop if it reads as noise. See
-`rules://02-shading-and-light`.
+Only on 32px+ and only in large flat areas. Use `apply_dithering` with two
+adjacent ramp steps and a `bayer_50` pattern; stop if it reads as noise. See
+[rules/02-shading-and-light.md](../rules/02-shading-and-light.md).
+
+```text
+apply_dithering(x: 8, y: 12, width: 16, height: 8, color1: "#7a2430", color2: "#c04030", pattern: "bayer_50", layer: "shading")
+```
 
 ## Checks
 
 - Is the light in exactly one place?
 - Do the shadows hue-shift, or are they the same hue darker?
 - Any banding — long parallel stripes of adjacent steps?
-- Any semi-transparent pixels? (`validate` will tell you.)
+- Any semi-transparent pixels? (`validate_sprite` will tell you.)
+- Did a full-cel recolour touch a layer you meant to leave alone?
 
 ## Related
 
-`rules://02-shading-and-light`, `rules://01-palette-and-color`,
-`rules://22-materials-hard`, `rules://23-materials-soft`,
-`rules://24-lighting-scenarios`, `rules://72-3d-forms`.
+[Rules: shading and light](../rules/02-shading-and-light.md),
+[palette and colour](../rules/01-palette-and-color.md),
+[hard materials](../rules/22-materials-hard.md),
+[soft materials](../rules/23-materials-soft.md),
+[lighting scenarios](../rules/24-lighting-scenarios.md),
+[3D forms](../rules/72-3d-forms.md).
+Tool recipes: [PIXELORAMA-MCP.md](../PIXELORAMA-MCP.md).

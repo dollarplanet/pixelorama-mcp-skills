@@ -12,45 +12,45 @@ description: Run the mechanical checks and the by-eye checks, then report what y
 
 ### 0. Cold read
 
-Before you look at the brief again: `look op="preview"`, and write one
-sentence on what the picture shows to someone who was never told, plus the
-three things the eye lands on first. If that sentence does not name the
-subject, or misses a part the brief makes central, the sprite fails review
-whatever `validate` says. Squint at the same preview for value: the subject's
-lit side should be among the lightest values and its core shadow among the
-darkest; everything in the bottom third reads as murk.
+Before you look at the brief again: `capture_canvas_image(scale: 1)`, and write
+one sentence on what the picture shows to someone who was never told, plus the
+three things the eye lands on first. If that sentence does not name the subject,
+or misses a part the brief makes central, the sprite fails review whatever
+`validate_sprite` says. Squint at the same preview for value: the subject's lit
+side should be among the lightest values and its core shadow among the darkest;
+everything in the bottom third reads as murk.
 
 ### 1. Mechanical checks
 
-```
-validate
+```text
+validate_sprite(all_layers: true, all_frames: true, palette: "active")
 ```
 
-Reports off-palette colours, semi-transparent pixels, isolated stray pixels,
-untagged animation frames, uniform timing and unsaved state — each with a
-location where one exists.
+Reports enclosed transparent holes, isolated stray pixels, unique colour count,
+bounding boxes, and palette compliance — each with a location where one exists.
 
 Fix every **error**. For each **warning** you do not fix, have a reason and say
 it.
 
-For animation, tell `validate` what the cycle is supposed to be, and it checks
-that instead of only the generic rules:
+Pixelorama-MCP has no `expect` block, no `layerFrames` check, and no
+`mustNotOverlap`. Substitute:
 
-```
-validate expect={ layerFrames: { "sword-fx": [[3,4]] }, mustNotOverlap: [["sword","head"]] }
-```
+- **Layer/frame coverage:** `get_frames` + `get_animation_tags`, then list any
+  untagged range yourself.
+- **Overlap:** `get_layer_markers(layer: "sword", frame: 2)` and
+  `get_layer_markers(layer: "head", frame: 2)`, then intersect the coordinate
+  sets. A shared coordinate is a collision.
+- **Palette:** pass `palette: "active"` or `allowed_colors: [...]`.
 
-`layerFrames` flags a layer that is empty inside its frame range or has pixels
-outside it (a slash effect leaking into the idle); `mustNotOverlap` flags any
-frame where two layers' pixels collide (the blade crossing the face).
+Do not claim a check you did not run.
 
 ### 2. Look at it
 
-```
-look op="preview"
+```text
+capture_canvas_image(scale: 1)
 ```
 
-Work down `rules://07-review-checklist`:
+Work down [rules/07-review-checklist.md](../rules/07-review-checklist.md):
 
 - **Silhouette** — recognisable as one flat shape?
 - **Value contrast** — would it survive desaturation?
@@ -61,15 +61,15 @@ Work down `rules://07-review-checklist`:
 - **Banding** — long parallel stripes of adjacent ramp steps?
 - **Detail placement** — spent on the face and weapon, not the boots?
 
-If the sprite was drawn from a reference (`reference op="list"` is not empty),
-`look op="compare"` on each key frame too. A mismatch the PixelSpec lists as a
+If the sprite was drawn from a reference, hide the reference layer
+(`set_layer_visibility`) and capture again. A mismatch the PixelSpec lists as a
 deviation is a decision; any other large one — a limb in a different place, a
 silhouette that lost its defining shape — is a finding.
 
 ### 3. Look closely at anything that felt off
 
-```
-look op="ascii"
+```text
+get_region(x: 8, y: 10, width: 16, height: 12, layer: "base", frame: 0)
 ```
 
 This is where you find the pixel one row too low and the line run of 3 in a
@@ -78,30 +78,26 @@ what", this is the step that names it.
 
 ### 4. For animation
 
-```
-look op="filmstrip"
+```text
+export_animation(mode: "spritesheet", prefix: "walk", columns: 8, exact_path: "/tmp/walk-strip.png")
 ```
 
 Volume consistent? Height consistent? Does it loop? Do contact poses hold
 longer? Is there anticipation before strong actions?
 
 Then check the in-betweens one at a time against their neighbours:
-
-```
-look op="onion" frame=3
-```
-
-Ghosts of frames 2 and 4 under frame 3 show whether the spacing eases or jumps,
-and whether a limb changed length on the way — both invisible in a filmstrip.
+`get_region` on frame `i-1`, `i`, `i+1`, or turn on `set_onion_skinning` and
+capture. Ghosts of the neighbours show whether the spacing eases or jumps, and
+whether a limb changed length on the way — both invisible in a filmstrip.
 
 ### 5. Report
 
 State what you checked, what you found, and what you chose not to change:
 
 > Validated clean. Silhouette reads at 1×; value contrast holds desaturated.
-> Two compromises: the plume colour snapped from `#e04a6a` to `#ff77a8`
-> (ΔE 14) because PICO-8 has nothing closer, and the far arm is 2px thick
-> rather than 3 to keep the silhouette from fusing with the torso.
+> Two compromises: the plume colour snapped from `#e04a6a` to `#ff77a8` because
+> PICO-8 has nothing closer, and the far arm is 2px thick rather than 3 to keep
+> the silhouette from fusing with the torso.
 
 A user can act on a stated compromise. They cannot act on one you hid.
 
@@ -113,6 +109,7 @@ shading, semi-transparent pixels, mushy silhouette, uniform animation timing.
 
 ## Related
 
-`rules://07-review-checklist`, and every other rule it points at;
-`rules://92-generated-art-tells`; and the *Review* section of the subject file
-for what was drawn (`skill://studio`, *Subject rules*).
+[Rules: review checklist](../rules/07-review-checklist.md), and every other rule
+it points at; [generated-art tells](../rules/92-generated-art-tells.md); and the
+*Subject rules* table in `pixelorama:studio` for what was drawn.
+Tool recipes: [PIXELORAMA-MCP.md](../PIXELORAMA-MCP.md).

@@ -13,77 +13,86 @@ just makes the wrongness harder to see and more expensive to fix.
 
 ### 1. Look before you draw
 
-`preflight`, then `sprite_info`. You need the real layer names, frame count and
-palette. Do not assume them — a wrong layer name means drawing into the user's
-finished art.
+`list_canvases`, then `describe_canvas`, `get_layers`, `get_frames`. You need
+the real layer names, frame count and palette. Do not assume them — a wrong
+layer name means drawing into the user's finished art.
 
-If `aseprite:concept` produced a PixelSpec, it is the plan: its landmarks and
+If `pixelorama:concept` produced a PixelSpec, it is the plan: its landmarks and
 bounding boxes are where the shapes go, its palette mapping is which colour
 each mass gets, its deviations are what you leave out. When a reference layer
-exists (`reference op="list"`), you are drawing over it — the steps below are
-the same, and step 3 gains a comparison.
+exists, you are drawing over it — the steps below are the same, and step 3
+gains a comparison.
 
 Then read the subject rules for what you are drawing — the table in
-`skill://studio` under *Subject rules* names them. A hand, a face, a horse,
-an isometric crate or a waterfall each has its own file with size budgets
-and ` ```grid ` templates. A template is a starting point you transcribe with
-`draw` op `grid`, mapping each legend role onto the sprite's palette; adapt
-it to the pose rather than inventing the shape from nothing.
+`pixelorama:studio` under *Subject rules* names them. A hand, a face, a horse,
+an isometric crate or a waterfall each has its own file with size budgets and
+grid templates. A template is a starting point you adapt to the pose rather than
+inventing the shape from nothing.
 
 ### 2. Block in the silhouette
 
-One flat colour, no detail. Target the `base` layer. Everything in one `draw`
-call.
+One flat colour, no detail. Target the `base` layer. Everything in one
+`draw_pixels_fast` call.
 
 For anything up to about 32×32, write it as a **grid**: one character per
 pixel, so you see the whole silhouette while you write it instead of finding
 out afterwards what a stack of ellipses and rects added up to.
 
-```
-draw layer="base" label="block in slime" ops=[
-  { kind:"grid", x:8, y:10, legend:{ "O":"#5f574f" }, rows:[
-    "....OOOO....",
-    "..OOOOOOOO..",
-    ".OOOOOOOOOO.",
-    "OOOOOOOOOOOO",
-    "OOOOOOOOOOOO",
-    ".OOOOOOOOOO." ] }
-]
+```js
+// 12×6 silhouette at x=8, y=10
+const rows = [
+  "....OOOO....",
+  "..OOOOOOOO..",
+  ".OOOOOOOOOO.",
+  "OOOOOOOOOOOO",
+  "OOOOOOOOOOOO",
+  ".OOOOOOOOOO.",
+];
+const legend = { O: "#5f574f", ".": "#00000000" };
+const origin = { x: 8, y: 10 };
+
+const data = [];
+rows.forEach((row, dy) => {
+  [...row].forEach((ch, dx) => {
+    const color = legend[ch];
+    if (color === undefined) throw new Error(`unknown glyph ${ch}`);
+    data.push(origin.x + dx, origin.y + dy, color);
+  });
+});
+// draw_pixels_fast({ data, layer: "base", frame: 0 })
 ```
 
-Every row must be the same width, `.` is transparent, and transparent cells
-erase what is under them (`transparent:"skip"` to stamp over existing art
-instead). Bigger sprites: one grid per body part or per layer, each at its own
-`x`/`y` — long rows of identical characters are where a model miscounts, and a
-ragged row is refused with its row number rather than silently shifted.
+Every row must be the same width, and unknown glyphs should be rejected rather
+than guessed. A `.` cell is sent as `#00000000` **when it should erase**; omit
+transparent cells entirely when you only want to stamp over existing art.
+`draw_pixels_fast` takes one layer and one frame per call, so name `layer` and
+`frame` on every call.
 
-If you build the art with a script of your own (handy for big or repeated
-work: many frames, a growth sequence, a tile set), let the script write it to
-a file and hand the file over instead of pasting its output into the call:
-grid `file:"canopy.txt"` with the same rows and your legend, or
-`{ kind:"image", path:"frame07.png" }` for a 1× PNG (alpha 0 or 255 only;
-`crop` takes one cell of a sheet). Same palette lock, same erase/skip rule,
-and nothing gets miscopied. One `draw` call still targets one layer and frame,
-so name `layer` and `frame` on every call.
+Bigger sprites: one grid per body part or per layer, each at its own `x`/`y` —
+long rows of identical characters are where a model miscounts. If you build the
+art with a script, let the script emit the flat `[x,y,color,...]` array and send
+that; do not paste a huge array into prose.
 
 Shapes are still the right tool for big regular forms — a sky gradient, a
-floor, a 40-pixel circle:
+floor, a 40-pixel circle. Batch them:
 
-```
-draw layer="base" label="block in knight" ops=[
-  { kind:"ellipse", rect:{x:12,y:4,width:8,height:8}, color:"#5f574f", fill:"#5f574f" },
-  { kind:"rect",    rect:{x:11,y:12,width:10,height:10}, color:"#5f574f", fill:"#5f574f" },
-  …
-]
+```json
+{
+  "operations": [
+    { "tool": "draw_ellipse", "params": { "cx": 16, "cy": 7, "rx": 4, "ry": 4, "color": "#5f574f", "layer": "base" } },
+    { "tool": "draw_rect", "params": { "x": 11, "y": 12, "width": 10, "height": 10, "color": "#5f574f", "layer": "base" } }
+  ]
+}
 ```
 
-Batch aggressively. One call is one undo step for the user; forty calls are
-forty. See `rules://03-silhouette-and-form`.
+Batch aggressively. One `batch_commands` call is one undo step for the user;
+forty separate calls are forty. See
+[rules/03-silhouette-and-form.md](../rules/03-silhouette-and-form.md).
 
 ### 3. Check the silhouette immediately
 
-```
-look op="preview"
+```text
+capture_canvas_image(scale: 1)
 ```
 
 Ask yourself the only question that matters here: **is it recognisable as one
@@ -92,60 +101,71 @@ flat shape?** If not, fix it now. Shading a bad silhouette is wasted work.
 Watch for: symmetry that reads as a statue, tangents where an arm fuses into the
 torso, limbs all the same thickness.
 
-With a reference, `preview` blends the half-transparent reference into the
-art — use `look op="compare"` instead: reference left, art right. Name the
-three to five largest mismatches (silhouette, proportion, pose, where the
-colour masses sit), fix only those in one `draw` call, compare again. Stop when
-what is left is a deviation the PixelSpec lists. This loop repeats after
-materials (step 4) and after shading (step 5): the reference is a check on
-every stage, not only the first.
+With a reference, a normal capture blends the reference into the art. Instead,
+toggle the reference layer's visibility (`set_layer_visibility`) and capture
+with it off; compare that read against the reference. Name the three to five
+largest mismatches (silhouette, proportion, pose, where the colour masses sit),
+fix only those in one call, then look again. Stop when what is left is a
+deviation the PixelSpec lists. This loop repeats after materials and after
+shading: the reference is a check on every stage, not only the first.
 
 ### 4. Separate the materials
 
 Replace regions of the blockout with each material's base colour — skin, metal,
-leather, cloth. Still flat. Still one `draw` call.
+leather, cloth. Still flat. Still one `batch_commands` or `draw_pixels_fast`
+call.
 
 ### 5. Shade
 
-See `aseprite:shade`. One shadow step, look, one light step, look. Stop there
+See `pixelorama:shade`. One shadow step, look, one light step, look. Stop there
 unless the sprite is 32px+ and genuinely needs more.
 
 ### 6. Outline
 
-Pick one style from `rules://04-outlines-and-edges` and apply it consistently.
-Selective outlining — outside only — is usually right. `transform` op `outline`
-does the mechanical part: `side="outside"` grows the shape by a pixel,
-`side="inside"` recolours its edge and keeps the size; `diagonals=true` fills
-the corner pixels for square corners, off leaves them cut and softer.
-Hand-place where you want it broken.
+Pick one style from
+[rules/04-outlines-and-edges.md](../rules/04-outlines-and-edges.md) and apply
+it consistently. Selective outlining — outside only — is usually right.
+`apply_outline` does the mechanical part:
+
+```text
+apply_outline(color: "#1d2b53", thickness: 1, inside: false, layer: "base")
+```
+
+`inside: false` grows the shape by a pixel; `inside: true` recolours its edge
+and keeps the size. Hand-place where you want the outline broken. Pixelorama's
+outline tool is 4-connected; check the diagonals with `get_region` if square
+corners matter.
 
 ### 6b. Text, if the art has words
 
-`draw` op kind `text` lays out a string from a bitmap font and draws it in the
-same batch as everything else. Pass `measureOnly: true` with only `text` ops
-first to get the ink bounds back without touching the sprite — that is how
-you centre a label or size a panel around it before committing to a position.
-See [TOOLS.md](../../docs/TOOLS.md#font-format) for the font format.
+`draw_text` lays out a string from a bitmap font and draws it in the same batch
+as everything else:
+
+```text
+draw_text(text: "LV 3", x: 8, y: 2, scale: 1, color: "#ffffff", layer: "ui")
+```
+
+It returns a `bounding_box` and resolved metrics. There is no measure-only mode;
+to centre a label, draw it on a scratch layer, read the box, then undo or clear
+the scratch layer and redraw at the corrected position.
 
 ### 7. Verify precisely
 
-```
-look op="ascii"
+```text
+get_region(x: 8, y: 10, width: 12, height: 6, layer: "base", frame: 0)
 ```
 
-The text grid is where you catch the pixel one row too low and the line run of
-3 in a sequence of 2s. A preview cannot show you those.
+The matrix is where you catch the pixel one row too low and the line run of 3
+in a sequence of 2s. A preview cannot show you those.
 
-To fix what it shows, edit the grid itself: `look op="ascii" layer="base"
-rulers=false region=…` returns bare rows plus `origin`; change the cells that
-are wrong and send the rows back as `draw` kind `grid` at that origin, with the
-legend `look` gave you. Only the region you send is touched. A glyph is a
-palette index and means the same colour in every region you read.
+To fix what it shows, edit the region's hex matrix or re-emit the rows as a
+flat `draw_pixels_fast` array at the same origin. Only the region you send is
+touched. Keep the same legend between reads so glyph meanings do not change.
 
 ### 8. Validate and report
 
-```
-validate
+```text
+validate_sprite(all_layers: true, frame: 0, palette: "active")
 ```
 
 Fix every error. Report warnings you chose not to fix, with the reason.
@@ -154,14 +174,19 @@ Fix every error. Report warnings you chose not to fix, with the reason.
 
 - Ops run in array order, so paint fills before outlines and outlines before
   highlights.
-- Leave `paletteLock` on. When the result says a colour moved with ΔE > 12, the
-  palette has no colour for what you asked — say so rather than turning the lock
-  off.
-- Use `label` to describe the intent; it becomes the user's undo entry.
+- Keep the palette open but do not pretend it locks drawing. After a drawing
+  pass, run `remap_to_palette` on the layer if the palette is meant to be
+  strict.
+- Use `save_project` before long experiments; undo history is not a backup.
+- A `draw_pixels_fast` call is one undo entry. `batch_commands` is one undo
+  entry. Prefer both over dozens of single-pixel calls.
 
 ## Related
 
-`rules://00-core-principles`, `rules://02-shading-and-light`,
-`rules://03-silhouette-and-form`, `rules://04-outlines-and-edges`,
-`rules://10-lines-and-curves`, `rules://11-clusters-and-noise`, and the subject
-files listed in `skill://studio` under *Subject rules*.
+[Rules: core principles](../rules/00-core-principles.md),
+[shading and light](../rules/02-shading-and-light.md),
+[silhouette and form](../rules/03-silhouette-and-form.md),
+[outlines and edges](../rules/04-outlines-and-edges.md),
+[lines and curves](../rules/10-lines-and-curves.md),
+[clusters and noise](../rules/11-clusters-and-noise.md).
+Tool recipes: [PIXELORAMA-MCP.md](../PIXELORAMA-MCP.md).

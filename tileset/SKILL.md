@@ -1,20 +1,31 @@
 ---
 name: tileset
 title: Build a tileset
-description: Design seamless tiles and autotile sets, or deduplicate a hand-painted mockup into a reusable tileset, then export for Tiled or Godot. Use for level art, terrain and anything that repeats.
+description: Design seamless tiles and autotile sets, or rebuild a hand-painted mockup as a reusable grid, then export for Tiled or Godot. Use for level art, terrain and anything that repeats.
 ---
 
 # Build a tileset
 
-Requires an extension advertising the `tileset` feature — check `preflight`
-first. Older builds answer `unsupported_command` loudly rather than doing
-nothing.
+Pixelorama-MCP has a tile-grid canvas, a seam checker, a live tile preview, and
+tileset exporters. It does **not** have an automatic mockup packer or a
+blob47/wangset exporter. This workflow uses what exists and is honest about the
+manual part.
 
 ## Decide the grid before anything else
 
 The tile size is the one decision everything else depends on, and it belongs to
 the game, not to the art. Ask if you do not know it. 16×16 and 32×32 are the
 common answers.
+
+Create the grid:
+
+```text
+create_tileset_canvas(tile_size: 16, columns: 8, rows: 8, name: "terrain")
+```
+
+The canvas is `columns × tile_size` wide and `rows × tile_size` tall. Each tile
+occupies a fixed cell; keep a map of cell `(col, row)` → tile name, because the
+export is a plain atlas and does not carry names.
 
 ## Seamless tiles
 
@@ -25,11 +36,14 @@ Method that works:
 
 1. Draw the tile's interior first, ignoring edges.
 2. Draw the edge pattern on one side.
-3. `look op="ascii"` the first and last columns and make them continue into each
-   other. This is exact work; do it in the text grid, not by eye.
-4. Same for top and bottom rows.
-5. Stamp the tile in a 3×3 block and `look op="preview"`. Seams show up
-   immediately when tiled; they are invisible in isolation.
+3. `get_region` the first and last columns and make them continue into each
+   other. This is exact work; do it in the hex matrix, not by eye.
+4. Same for the top and bottom rows.
+5. Turn on `set_tile_mode(mode: "both")` and inspect the 3×3 live preview. Seams
+   show up immediately when tiled; they are invisible in isolation.
+6. Run `check_seamless_tile(tile_width: 16, tile_height: 16)` and fix what it
+   reports. `fix_seams: true` can blend a border automatically, but inspect the
+   result: an automatic blend can soften a deliberately hard edge.
 
 **Avoid a repeating feature.** A distinctive rock in the middle of a grass tile
 becomes a visible grid the moment it repeats. Keep repeating tiles low-contrast
@@ -37,71 +51,68 @@ and put the distinctive elements in occasional variant tiles.
 
 ## Autotiling
 
-A blob-47 set covers every combination of neighbours for a 4-connected terrain.
-It is 47 tiles, and hand-authoring them in the right order is where this goes
-wrong — build the terrain body first, then the edge and corner cases, then
-export with `layout="blob47"` so the exporter writes the wangset.
+Pixelorama-MCP exports a plain PNG atlas plus JSON metadata
+(`export_tileset`). It does not write a Tiled wangset or a Godot terrain set.
+
+If the user needs blob47 autotiling:
+
+1. Author the 47 tiles in canonical order — the 47 distinct neighbour masks in
+   ascending numeric order — in a grid the external tool expects.
+2. Keep tile index 0 reserved for the empty tile if the target engine expects
+   it.
+3. Export the atlas with `export_tileset`, then build the wangset in Tiled or
+   the engine's tileset editor. Say that this last step is outside the MCP.
+
+Do not promise an autotile export the server cannot produce.
 
 ## From a painted mockup
 
-Painting a level by hand and extracting tiles from it produces better-looking
-tilesets than authoring tiles in isolation, because you see the whole picture
-while drawing.
+Pixelorama-MCP has no `pack` operation. A mockup becomes a tileset by rebuilding
+it on the grid:
 
 1. Paint the mockup on a normal layer, on a canvas that is a whole number of
-   tiles in each direction. `pack` refuses otherwise rather than silently
-   losing a partial edge tile.
-2. Pack it:
-   ```
-   tileset op="pack" layer="mockup" name="terrain" tileWidth=16 tileHeight=16
-   ```
-   You get a tileset plus a tilemap layer that reconstructs the mockup exactly.
-   The mockup is **hidden, not deleted** — unhide it to compare if a tile looks
-   wrong.
-3. Read the result. `cellCount` against `tileCount` tells you how much the
-   mockup actually reused. A 400-cell mockup that yields 300 tiles was painted
-   without regard to the grid; the tool says so, and the fix is to redraw with
-   the grid visible, not to accept it.
-4. `tolerance` merges near-identical cells (per-channel difference, 0–255). It
-   is off by default because a merge changes the art: the tilemap becomes an
-   approximation of the mockup rather than a copy, and the result says how many
-   cells that affected.
+   tiles in each direction. This is the design reference, not the export.
+2. Create the tileset canvas next to it (`create_tileset_canvas`).
+3. For each distinct tile, `get_region` the mockup cell, then write it into the
+   matching tileset cell with `draw_pixels_fast`. Copy only non-transparent
+   cells; a tile is a complete little image, not a crop with holes.
+4. Reuse a cell when the mockup repeats exactly. Near-identical cells are a
+   judgement call: merging them changes the art. Keep variants when the
+   difference is visible at 1×.
+5. Hide the mockup and `capture_canvas_image` the tileset. Check for accidental
+   cross-cell bleed and seams.
+
+This is slower than an automatic packer, but it is the only honest route with
+this MCP. A 400-cell mockup that yields 300 unique tiles was painted without
+regard to the grid; say so and redraw with the grid visible rather than
+accepting the mush.
 
 ## Export
 
-```
-tileset op="export" layer="terrain" format="tiled" path="…/terrain.tsj"
-```
-
-Writes three files: the packed PNG, the `.tsj` tileset, and a `.tmj` map that
-uses it — so the export opens in Tiled as a level, not just an image.
-
-- `format="godot"` writes a Godot 4 `TileSet` resource (`.tres`).
-- `format="json"` writes the tile grid plus the tilemap layout, for a custom
-  engine. It states its own index convention in the file.
-- LDtk needs no exporter — it reads `.aseprite` directly, so just save the
-  document.
-
-Aseprite reserves tile index 0 for the empty tile. The exporter drops it from
-the atlas so engine indices line up, and index 0 becomes "no tile", which is
-what every engine expects.
-
-## Autotiling
-
-```
-tileset op="export" format="tiled" layout="blob47" path="…/terrain.tsj"
+```text
+export_tileset(export_path: "…/terrain.png", tile_size: 16, generate_metadata: true)
 ```
 
-Adds a Tiled wangset for 4-connected autotiling. It assumes the 47 tiles are
-authored in **canonical blob47 order** — the 47 distinct neighbour masks in
-ascending order, after Aseprite's empty tile — and refuses if the set is
-incomplete rather than writing a wangset that autotiles wrongly. If you are not
-sure of the ordering, export `format="json"` first: it reports the
-index-to-mask mapping so you can check a few tiles by eye.
+Writes the atlas PNG plus a JSON metadata file with tile coordinates and IDs.
+
+For Godot 4:
+
+```text
+export_godot_tileset(target_dir: "…/assets/tilesets/", tileset_name: "terrain", tile_size: 16)
+```
+
+Writes the PNG and a native `TileSet` `.tres` with a `TileSetAtlasSource`.
+
+The atlas index convention is the grid's row-major order. State it in your
+report, because the JSON metadata and the engine importer are what actually
+consume it. There is no reserved empty tile in the Pixelorama exporter; if the
+target engine reserves index 0, document the offset when wiring it up.
 
 ## Related
 
-`rules://04-outlines-and-edges` for edge consistency, `rules://66-tiles-and-autotiling`
-for layouts and transitions, `rules://65-ground-rocks-grass` and
-`rules://67-architecture-and-interiors` for the tiles themselves,
-`rules://71-isometric` for iso sets.
+[Rules: outlines and edges](../rules/04-outlines-and-edges.md) for edge
+consistency, [tiles and autotiling](../rules/66-tiles-and-autotiling.md) for
+layouts and transitions, [ground, rocks, grass](../rules/65-ground-rocks-grass.md)
+and [architecture and interiors](../rules/67-architecture-and-interiors.md) for
+the tiles themselves, [isometric](../rules/71-isometric.md) for iso sets.
+Tool recipes: [PIXELORAMA-MCP.md](../PIXELORAMA-MCP.md).

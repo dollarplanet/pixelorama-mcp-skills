@@ -21,14 +21,19 @@ the user's time and yours. Five questions, one answer, then draw.
 | **Outline** | Changes every edge in the sprite | Selective, dark-coloured |
 | **Destination** | A game engine wants tags and a sheet | Ask |
 
+Pixelorama is always RGBA, so there is no colour-mode question. The palette is
+a reference; if the user wants strict palette compliance, say that
+`validate_sprite` will check it and `remap_to_palette` will repair it.
+
 ## Procedure
 
-1. **`preflight`.** If not ready, stop and tell the user — nothing below works
-   without a live Aseprite.
+1. **Connect.** `list_canvases`. If it fails, stop and tell the user — nothing
+   below works without a live Pixelorama bridge.
 
-2. **Read what already exists.** If a sprite is open, `sprite_info` it. The
-   user's existing canvas size and palette usually answer half the questions,
-   and matching an existing project's style is almost always what they want.
+2. **Read what already exists.** If a project is open, `describe_canvas` it.
+   The user's existing canvas size and palette usually answer half the
+   questions, and matching an existing project's style is almost always what
+   they want.
 
 3. **Draft the brief.** Fill the table above from what the user said plus the
    defaults. Do not ask about things you can reasonably infer — "a Game Boy
@@ -44,7 +49,7 @@ the user's time and yours. Five questions, one answer, then draw.
    do not care about it.
 
    When the request is something new — a character, a prop, an animation —
-   `aseprite:concept` follows, and its offer goes **in this same message**:
+   `pixelorama:concept` follows, and its offer goes **in this same message**:
    the decisions above, then the image-model prompt in one code block, then the
    choice between sending references and continuing without. The user answers
    once. If they correct a decision, fix the prompt to match before they copy it.
@@ -58,14 +63,16 @@ the user's time and yours. Five questions, one answer, then draw.
 
 ## Then
 
-`aseprite:concept` for anything drawn from scratch — its offer is already in
-the message above. Then `aseprite:new` to create the document, or
-`aseprite:draw` if a suitable sprite is already open.
+`pixelorama:concept` for anything drawn from scratch — its offer is already in
+the message above. Then `pixelorama:new` to create the document, or
+`pixelorama:draw` if a suitable sprite is already open.
 
 ## Related
 
-`rules://00-core-principles` for what the sizes buy you.
-`rules://03-silhouette-and-form` for view and proportion.
-`rules://30-proportions-by-size` and `rules://14-readability-and-scale` for what
-each canvas size can hold; `rules://90-platform-styles` when the user names a
-console or era.
+[Rules: core principles](../rules/00-core-principles.md) for what the sizes
+buy you. [Silhouette and form](../rules/03-silhouette-and-form.md) for view and
+proportion. [Proportions by size](../rules/30-proportions-by-size.md) and
+[readability and scale](../rules/14-readability-and-scale.md) for what each
+canvas size can hold; [platform styles](../rules/90-platform-styles.md) when
+the user names a console or era. Tool names and recipes:
+[PIXELORAMA-MCP.md](../PIXELORAMA-MCP.md).
