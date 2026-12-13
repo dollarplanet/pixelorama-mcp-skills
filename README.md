@@ -39,25 +39,25 @@ the bridge — do not edit files on disk as a fallback.
 
 ## Install
 
-Skill memakai standar **Agent Skills** (`SKILL.md`), jadi satu salinan folder
-bisa dipakai oleh banyak agent. Tidak ada build step dan tidak ada package
-manager: skill hanyalah folder berisi `SKILL.md` plus file pendukung.
+Skills follow the **Agent Skills** standard (`SKILL.md`), so a single copy of
+the folder works across many agents. There is no build step and no package
+manager: a skill is just a folder containing `SKILL.md` plus supporting files.
 
-Metode yang dipakai di sini adalah **copy ke folder skills project**.
+The method used here is **copying into the project's skills folder**.
 
-### MCP dan skill itu dua hal terpisah
+### MCP and skills are two separate things
 
-Skill mengatur **cara agent bekerja**; MCP menyediakan **tool Pixelorama** yang
-dipanggil skill. Keduanya harus siap.
+Skills govern **how the agent works**; the MCP provides the **Pixelorama tools**
+the skills call. Both must be ready.
 
-- Pixelorama harus terbuka.
-- Extension PixMcpBridge harus aktif.
-- MCP server `pixelorama` harus terdaftar dan tersambung di agent.
-- Skill ini akan memanggil `list_canvases` lebih dulu; jika gagal, agent
-  berhenti dan meminta koneksi diperbaiki.
+- Pixelorama must be open.
+- The PixMcpBridge extension must be enabled.
+- The `pixelorama` MCP server must be registered and connected in the agent.
+- These skills call `list_canvases` first; if it fails, the agent stops and
+  asks for the connection to be fixed.
 
-Cara mendaftarkan MCP berbeda per agent. Ikuti README Pixelorama-MCP, lalu
-sesuaikan dengan format config agent kamu. Contoh untuk OpenCode:
+Registering the MCP differs per agent. Follow the Pixelorama-MCP README, then
+adapt it to your agent's config format. Example for OpenCode:
 
 ```jsonc
 {
@@ -68,7 +68,7 @@ sesuaikan dengan format config agent kamu. Contoh untuk OpenCode:
         "type": "local",
         "command": [
           "node",
-          "/path/ke/Pixelorama-MCP/mcp-server/dist/index.js"
+          "/path/to/Pixelorama-MCP/mcp-server/dist/index.js"
         ],
         "protocol": "legacy"
       }
@@ -77,14 +77,14 @@ sesuaikan dengan format config agent kamu. Contoh untuk OpenCode:
 }
 ```
 
-Contoh di atas hanya bentuk umum. Path, flag, dan opsi bisa berbeda tergantung
-versi Pixelorama-MCP dan agent. Selalu cek dokumentasi agent untuk format MCP
-yang benar.
+The example above is only a generic shape. Paths, flags and options may differ
+depending on the Pixelorama-MCP version and the agent. Always check the agent's
+documentation for the correct MCP format.
 
-### Struktur yang benar
+### Correct structure
 
-Copy **isi** skill pack ke folder skills agent, bukan hanya satu atau dua
-folder skill. Struktur akhirnya:
+Copy the **contents** of the skill pack into the agent's skills folder, not just
+one or two skill folders. The resulting structure:
 
 ```text
 <skills-dir>/
@@ -105,20 +105,20 @@ folder skill. Struktur akhirnya:
 └── README.md
 ```
 
-Kenapa harus begini:
+Why it must be this way:
 
-- Setiap skill merujuk `../rules/` dan `../README.md` (panduan kompatibilitas).
-  Kalau hanya folder `draw/` yang dicopy, link-nya putus.
-- Sebagian agent hanya memindai satu level di bawah folder skills. Menaruh
-  skill di dalam folder pembungkus tambahan bisa membuatnya tidak terdeteksi.
-- Nama folder terakhir yang berisi `SKILL.md` menjadi ID skill: `studio`,
-  `draw`, `review`, dan seterusnya.
+- Every skill references `../rules/` and `../README.md` (the compatibility
+  guide). If only the `draw/` folder is copied, those links break.
+- Some agents only scan one level below the skills folder. Nesting skills
+  inside an extra wrapper folder can make them undetectable.
+- The last folder name containing `SKILL.md` becomes the skill ID: `studio`,
+  `draw`, `review`, and so on.
 
-### Copy ke project
+### Copy into a project
 
 #### Linux / macOS
 
-Dari root project:
+From the project root:
 
 ```bash
 mkdir -p <skills-dir>
@@ -126,34 +126,34 @@ mkdir -p <skills-dir>
 rsync -a \
   --exclude .git \
   --exclude LICENSE \
-  /path/ke/pixelorama-skill-pack/ \
+  /path/to/pixelorama-skill-pack/ \
   <skills-dir>/
 ```
 
-`<skills-dir>` diganti sesuai agent (lihat tabel di bawah). Contoh untuk
-Claude Code:
+Replace `<skills-dir>` according to your agent (see the table below). Example
+for Claude Code:
 
 ```bash
 mkdir -p .claude/skills
 rsync -a --exclude .git --exclude LICENSE \
-  /path/ke/pixelorama-skill-pack/ .claude/skills/
+  /path/to/pixelorama-skill-pack/ .claude/skills/
 ```
 
-Alternatif tanpa `rsync`:
+Alternative without `rsync`:
 
 ```bash
 mkdir -p <skills-dir>
-cp -R /path/ke/pixelorama-skill-pack/{animate,brief,concept,draw,export,fix,new,palette,review,rig,shade,studio,tileset,rules} <skills-dir>/
-cp /path/ke/pixelorama-skill-pack/README.md <skills-dir>/
+cp -R /path/to/pixelorama-skill-pack/{animate,brief,concept,draw,export,fix,new,palette,review,rig,shade,studio,tileset,rules} <skills-dir>/
+cp /path/to/pixelorama-skill-pack/README.md <skills-dir>/
 ```
 
 #### Windows PowerShell
 
-Dari root project:
+From the project root:
 
 ```powershell
-$src = "C:\path\ke\pixelorama-skill-pack"
-$dst = ".claude\skills"   # ganti sesuai agent
+$src = "C:\path\to\pixelorama-skill-pack"
+$dst = ".claude\skills"   # change to match your agent
 
 New-Item -ItemType Directory -Force $dst | Out-Null
 Get-ChildItem $src -Force |
@@ -161,125 +161,126 @@ Get-ChildItem $src -Force |
   Copy-Item -Destination $dst -Recurse -Force
 ```
 
-### Folder skills per agent
+### Skills folder per agent
 
-| Agent | Project skills dir | Global/user dir | Invoke | Catatan |
+| Agent | Project skills dir | Global/user dir | Invoke | Notes |
 |---|---|---|---|---|
-| **OpenCode** | `.opencode/skills/` | `~/.config/opencode/skills/` | `@studio` atau minta biasa | Jalankan `/reload`; lihat <https://opencode.ai/docs/skills> |
-| **Claude Code** | `.claude/skills/` | `~/.claude/skills/` | `/studio` | Mulai sesi baru jika skill belum muncul; lihat <https://code.claude.com/docs/en/skills> |
-| **Codex CLI** | `.agents/skills/` | `~/.agents/skills/` | `$studio` atau `/skills` | `SKILL.md` wajib punya `name` dan `description`; lihat <https://learn.chatgpt.com/docs/build-skills> |
-| **Gemini CLI** | `.agents/skills/` atau `.gemini/skills/` | `~/.gemini/skills/` | `/skills list`, `/skills reload` | Skill harus tepat satu level di bawah folder skills; workspace harus trusted |
-| **Cursor** | `.cursor/skills/` atau `.agents/skills/` | `~/.cursor/skills/` | `/` lalu pilih skill | Juga membaca `.claude/skills/`; lihat <https://cursor.com/docs/skills> |
-| **Windsurf** | `.windsurf/skills/` | `~/.codeium/windsurf/skills/` | Cascade → Customizations → Skills | Juga membaca `.agents/skills/`; lihat <https://docs.windsurf.com/windsurf/cascade/skills> |
-| **GitHub Copilot** | `.github/skills/` | `~/.copilot/skills/` | `/skills` | Mungkin perlu mengaktifkan `chat.useAgentSkills`; lihat docs VS Code/Copilot |
-| **Cline** | `.cline/skills/` | `~/.cline/skills/` | `/` lalu pilih skill | Juga membaca `.claude/skills/` dan `.clinerules/skills/` |
-| **Amp** | `.agents/skills/` | `~/.config/agents/skills/` atau `~/.agents/skills/` | Minta biasa; Amp memilih dari `description` | Lihat <https://ampcode.com/docs/customize/skills> |
+| **OpenCode** | `.opencode/skills/` | `~/.config/opencode/skills/` | `@studio` or a plain request | Run `/reload`; see <https://opencode.ai/docs/skills> |
+| **Claude Code** | `.claude/skills/` | `~/.claude/skills/` | `/studio` | Start a new session if the skill does not appear; see <https://code.claude.com/docs/en/skills> |
+| **Codex CLI** | `.agents/skills/` | `~/.agents/skills/` | `$studio` or `/skills` | `SKILL.md` must have `name` and `description`; see <https://learn.chatgpt.com/docs/build-skills> |
+| **Gemini CLI** | `.agents/skills/` or `.gemini/skills/` | `~/.gemini/skills/` | `/skills list`, `/skills reload` | Skills must sit exactly one level below the skills folder; the workspace must be trusted |
+| **Cursor** | `.cursor/skills/` or `.agents/skills/` | `~/.cursor/skills/` | `/` then pick the skill | Also reads `.claude/skills/`; see <https://cursor.com/docs/skills> |
+| **Windsurf** | `.windsurf/skills/` | `~/.codeium/windsurf/skills/` | Cascade → Customizations → Skills | Also reads `.agents/skills/`; see <https://docs.windsurf.com/windsurf/cascade/skills> |
+| **GitHub Copilot** | `.github/skills/` | `~/.copilot/skills/` | `/skills` | You may need to enable `chat.useAgentSkills`; see the VS Code/Copilot docs |
+| **Cline** | `.cline/skills/` | `~/.cline/skills/` | `/` then pick the skill | Also reads `.claude/skills/` and `.clinerules/skills/` |
+| **Amp** | `.agents/skills/` | `~/.config/agents/skills/` or `~/.agents/skills/` | A plain request; Amp picks by `description` | See <https://ampcode.com/docs/customize/skills> |
 
-Path dan nama perintah bisa berubah antar versi. Tabel ini ringkasan; dokumentasi
-resmi agent tetap menjadi sumber utama.
+Paths and command names can change between versions. This table is a summary;
+the agent's official documentation remains the primary source.
 
-### Verifikasi
+### Verify
 
-Setelah copy, reload/restart agent sesuai kebiasaannya, lalu cek skill:
+After copying, reload/restart the agent as usual, then check the skill:
 
-| Agent | Cek |
+| Agent | Check |
 |---|---|
-| OpenCode | `/reload`, lalu `@studio` |
-| Claude Code | mulai sesi baru, lalu `/studio` |
-| Codex CLI | `/skills`, lalu `$studio` |
-| Gemini CLI | `/skills reload`, lalu `/skills list` |
-| Cursor | restart Cursor, lalu ketik `/` dan cari `studio` |
+| OpenCode | `/reload`, then `@studio` |
+| Claude Code | start a new session, then `/studio` |
+| Codex CLI | `/skills`, then `$studio` |
+| Gemini CLI | `/skills reload`, then `/skills list` |
+| Cursor | restart Cursor, then type `/` and look for `studio` |
 | Windsurf | Cascade → Customizations → Skills |
 | GitHub Copilot | `/skills` |
-| Cline | ketik `/` lalu pilih skill |
-| Amp | minta agent memakai skill; restart jika belum terlihat |
+| Cline | type `/` then pick the skill |
+| Amp | ask the agent to use a skill; restart if it is still not visible |
 
-Uji koneksi Pixelorama dengan permintaan aman:
+Test the Pixelorama connection with a safe request:
 
 ```text
-pakai skill studio untuk mengecek canvas Pixelorama yang sedang terbuka
+use the studio skill to check which Pixelorama canvas is currently open
 ```
 
-Agent seharusnya memanggil `list_canvases` dan melaporkan canvas yang terbuka.
+The agent should call `list_canvases` and report the open canvas.
 
-### Cara memanggil skill
+### Invoking a skill
 
-ID skill adalah nama folder:
+The skill ID is the folder name:
 
-- `studio` — pintu masuk untuk semua permintaan
-- `brief` — merencanakan sprite sebelum menggambar
+- `studio` — entry point for every request
+- `brief` — plan a sprite before drawing
 - `concept` — concept sheet / storyboard
-- `new` — membuat dokumen `.pxo` baru
-- `palette` — memilih dan memperbaiki palet
-- `draw` — menggambar
+- `new` — create a new `.pxo` document
+- `palette` — choose and repair palettes
+- `draw` — draw
 - `shade` — shading
-- `rig` — memisahkan layer untuk animasi
-- `animate` — membuat cycle
-- `tileset` — tileset
-- `review` — review sebelum selesai
-- `fix` — mengedit art yang sudah ada
-- `export` — export ke game engine
+- `rig` — split layers for animation
+- `animate` — build a cycle
+- `tileset` — tilesets
+- `review` — review before finishing
+- `fix` — edit existing art
+- `export` — export to a game engine
 
-Cara memanggilnya berbeda: `/studio` di Claude Code/Cursor, `$studio` di Codex,
-`@studio` di OpenCode, atau minta biasa dan biarkan agent memilih berdasarkan
+Invocation differs: `/studio` in Claude Code/Cursor, `$studio` in Codex,
+`@studio` in OpenCode, or a plain request letting the agent pick by
 `description`.
 
 ### Update
 
-Copy ulang dengan perintah yang sama, lalu reload/restart agent. `rsync` akan
-menimpa file lama. Kalau memakai `cp`, hapus dulu folder skill lama agar tidak
-tercampur.
+Copy again with the same command, then reload/restart the agent. `rsync`
+overwrites old files. If you use `cp`, delete the old skill folders first so
+they do not get mixed up.
 
 ### Uninstall
 
-Hapus 13 folder skill, `rules/`, dan `README.md` dari folder skills agent.
-Jangan hapus file lain di folder itu.
+Remove the 13 skill folders, `rules/`, and `README.md` from the agent's skills
+folder. Do not delete other files in that folder.
 
 ```bash
 cd <skills-dir>
 rm -rf animate brief concept draw export fix new palette review rig shade studio tileset rules README.md
 ```
 
-Kalau folder skills itu juga dipakai project lain, jangan hapus `README.md`
-sebelum memastikan itu memang README pack ini.
+If that skills folder is shared with other projects, do not delete `README.md`
+before confirming it really is this pack's README.
 
-Ini tidak menghapus Pixelorama-MCP, konfigurasi MCP, atau project Pixelorama.
+This does not remove Pixelorama-MCP, the MCP config, or any Pixelorama project.
 
 ### Troubleshooting
 
-| Gejala | Penyebab umum | Perbaikan |
+| Symptom | Common cause | Fix |
 |---|---|---|
-| Skill tidak muncul | Path salah, file bukan `SKILL.md`, atau tidak ada `description` | Pastikan `<skills-dir>/<nama>/SKILL.md` dan frontmatter punya `description` |
-| Skill tidak muncul di Gemini | Skill dibungkus satu folder lagi | Taruh 13 folder skill langsung di `.agents/skills/` |
-| Skill terbaca tapi isi salah | Ada skill lain dengan ID sama | ID adalah nama folder terakhir; cek duplikat di folder project dan global |
-| Link `../rules/` putus | Hanya folder skill yang dicopy | Copy juga `rules/` dan `README.md` |
-| `list_canvases` gagal | Pixelorama tertutup, PixMcpBridge mati, atau MCP belum tersambung | Buka Pixelorama, aktifkan extension, cek status MCP di agent |
-| Tool tidak dikenali | Versi Pixelorama-MCP terlalu lama | Perbarui MCP dan skill pack |
-| Perubahan tidak terbaca | Agent belum reload | Reload/restart agent |
+| Skill does not appear | Wrong path, file is not `SKILL.md`, or no `description` | Make sure `<skills-dir>/<name>/SKILL.md` exists and the frontmatter has a `description` |
+| Skill does not appear in Gemini | Skill is wrapped in an extra folder | Put the 13 skill folders directly in `.agents/skills/` |
+| Skill loads but the content is wrong | Another skill has the same ID | The ID is the last folder name; check for duplicates in the project and global folders |
+| `../rules/` links are broken | Only the skill folders were copied | Copy `rules/` and `README.md` too |
+| `list_canvases` fails | Pixelorama is closed, PixMcpBridge is off, or the MCP is not connected | Open Pixelorama, enable the extension, check the MCP status in the agent |
+| Tool not recognised | Pixelorama-MCP version is too old | Update the MCP and the skill pack |
+| Changes not picked up | Agent has not reloaded | Reload/restart the agent |
 
-### Fallback untuk agent tanpa dukungan `SKILL.md`
+### Fallback for agents without `SKILL.md` support
 
-Kalau agent belum membaca Agent Skills, tetap bisa memakai pack ini sebagai
-instruksi biasa:
+If the agent does not read Agent Skills, the pack still works as plain
+instructions:
 
-1. Simpan pack di dalam project, misalnya `tools/pixelorama-skill-pack/`.
-2. Tambahkan instruksi di `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, atau file rules
-   agent tersebut:
+1. Keep the pack inside the project, for example
+   `tools/pixelorama-skill-pack/`.
+2. Add an instruction to `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or that agent's
+   rules file:
 
    ```text
-   Untuk pekerjaan pixel art dengan Pixelorama, baca
-   tools/pixelorama-skill-pack/README.md terlebih dahulu.
-   Untuk tugas menggambar, baca dan ikuti
+   For pixel art work with Pixelorama, read
+   tools/pixelorama-skill-pack/README.md first.
+   For drawing tasks, read and follow
    tools/pixelorama-skill-pack/draw/SKILL.md.
-   Untuk review, baca tools/pixelorama-skill-pack/review/SKILL.md.
+   For review, read tools/pixelorama-skill-pack/review/SKILL.md.
    ```
 
-3. Pastikan MCP `pixelorama` tetap terdaftar di agent tersebut.
+3. Make sure the `pixelorama` MCP is still registered with that agent.
 
-Fallback ini tidak sekuat progressive disclosure native, tetapi semua prosedur
-dan aturan tetap bisa dipakai.
+This fallback is not as strong as native progressive disclosure, but every
+procedure and rule remains usable.
 
-### Referensi instalasi
+### Installation references
 
 - OpenCode: <https://opencode.ai/docs/skills>
 - Claude Code: <https://code.claude.com/docs/en/skills>
